@@ -1,0 +1,202 @@
+LocalDate.of(1991,4,16) => to give exact date
+LocalDate.now().minusDays(10) => a date that is 10 days ago from current date
+LocalDate.now().minusMonths(10) => a date that is 10 months ago from current date
+LocalDate.now().minusYears(10) => a date that is 10 years ago from current date
+LocalDate.now().plusDays(10) => a date that is 10 days ahead from current date
+LocalDate.now().plusMonths(10) => a date that is 10 months ahead from current date
+LocalDate.now().plusYears(10) => a date that is 10 years ahead from current date
+
+
+superClass Exception will use checked exception to be avoided
+superClass RuntimeException will use runtime exception
+
+
+To set up H2 DB => in application properties
+#h2 DB URL
+#spring.datasource.url = jdbc:h2:mem:testdb
+#to enable the h2 console
+spring.h2.console.enabled = true
+#to delay the initialization of the data.sql before table creation
+spring.jpa.defer-datasource-initialization = true
+# to get the queries that were executed
+spring.jpa.show-sql = true
+
+
+Creating Docker Image:
+
+Once Docker file is ready run Maven Install
+After Maven install is completed
+in CMD go to project root and run => docker build -t shab16/java-practice:v1 .
+the last . is important to provide context
+
+Running the docker image:
+
+In CMD on project root run command => docker run -d -p hostPort:connectionPort image name
+to verify if its running => docker container ls
+
+To check all docker images:
+
+docker image list
+
+To debugg:
+
+First get all containers running and exited => docker ps -a
+Then copy the id of the container of which logs are required and run => docker logs <containerId>
+
+
+Docker Image Build 
+Single Stage
+
+# base image from docker for programming laguage ith version of Java used in project
+# single stage
+#FROM amazoncorretto:21 
+#COPY target/*.jar app.jar
+#EXPOSE 5000
+#ENTRYPOINT ["java","-jar","/app.jar"]
+
+Multi Stage
+
+#multi Statge
+
+#Base image for maven and jdk
+FROM maven:3.9.11-amazoncorretto-21 AS build
+WORKDIR /home/app
+COPY . /home/app
+RUN mvn -f /home/app/pom.xml clean package -DskipTests
+
+FROM amazoncorretto:21
+WORKDIR /app
+COPY --from=build /home/app/target/*.jar app.jar
+EXPOSE 5000
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
+
+Multi stage with caching:
+
+FROM maven:3.9.11-amazoncorretto-21 AS build
+
+WORKDIR /home/app
+
+# Copy pom.xml and download dependencies first (better Docker caching)
+COPY pom.xml .
+RUN mvn dependency:go-offline
+
+# Copy full source code
+COPY src ./src
+
+# Build the project
+RUN mvn clean package -DskipTests
+
+
+# ---- Runtime Image ----
+FROM amazoncorretto:21
+WORKDIR /app
+
+COPY --from=build /home/app/target/*.jar app.jar
+
+EXPOSE 5000
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
+
+Build using maven plugin:
+No need to have Dockerfile
+run maven build => in goals add => spring-boot:build-image
+
+For this your main file name should have all small letters if not follow 3 options below:
+
+1. Rename artifactID in pom.xml
+2. add below in pom.xml in the build section after artifactid
+
+<configuration>
+                <image>
+                    <name>practise:latest</name>
+                </image>
+            </configuration>
+  
+ 3. pass file name in command in goals of maven build as below:          
+ 
+ mvn spring-boot:build-image -Dspring-boot.build-image.imageName=practise:latest
+ 
+ IF you get other error of api follow below steps:
+ 
+ first run docker version in cmd => check for client and server api versions are above 1.44
+ the go to docker-desktop => settings => resources => WSLIntegration
+ 
+ If these is no wsl integrated then you need to download one by following below steps:
+ IN cmd:
+ 
+ 1. run wsl --status
+ if it returns 
+ Default Distribution: Ubuntu
+Default Version: 2
+
+Good to go, else 
+
+2. run wsl--install -d Ubuntu => create default user and complete
+3. open new cmd and run wsl --list --verbose
+you should get 
+ NAME              STATE           VERSION
+* docker-desktop    Running         2
+  Ubuntu            Running         2
+ run wsl --status
+ you should get 
+  Default Distribution: Ubuntu
+Default Version: 2
+
+To connect with MySQL:
+
+Run mySql container in docker ith command:
+
+docker run --detach --env MYSQL_ROOT_PASSWORD=dummypassword --env MYSQL_USER=shahabaz16 --env MYSQL_PASSWORD=Shahabaz@1604 --env MYSQL_DATABASE=practice --name practice --publish 3306:3306 mysql:8-oracle
+
+Changes in Application Props:
+spring.datasource.url = jdbc:mysql://localhost:3306/practice
+spring.datasource.username = shahabaz16
+spring.datasource.password = Shahabaz@1604
+#for spring to create tables
+spring.jp.hibernate.ddl-auto = update
+
+spring.jpa.properties.hibernate.dialect = org.hibernate.dialect.MySQLDialect // hibernate is framework
+
+Changes in pomn.xml
+<dependency>
+			<groupId>com.mysql</groupId>
+			<artifactId>mysql-connector-j</artifactId>
+		</dependency>
+		
+mysqlsh command to connect to db
+\connect username@localhost:port
+
+
+Generation of JWT
+
+Dependencies in pom
+<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>0.11.5</version>
+		</dependency>
+		<dependency>
+		    <groupId>io.jsonwebtoken</groupId>
+		    <artifactId>jjwt-impl</artifactId>
+		    <version>0.11.5</version>
+		    <scope>runtime</scope>
+		</dependency>
+		<dependency>
+		    <groupId>io.jsonwebtoken</groupId>
+		    <artifactId>jjwt-jackson</artifactId>
+		    <version>0.11.5</version>
+		    <scope>runtime</scope>
+		</dependency>
+		
+create a class JwtUtils
+create a secrete key 32 bit
+create a key using Keys.hmacShaKeyFor(SECRETE_KEY.getBytes(StandardCharsets.UTF_8))
+create a expiration time variable 
+
+create JWT with builder, subject(userName), issuedAt, expiration, signWith, compact
+
+ 
+ 
+            
+
